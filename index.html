@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>每日喝水提醒</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #e8ecf0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 24px 0;
+    }
+
+    .phone {
+      width: 375px;
+      min-height: 812px;
+      background: #f5f7fa;
+      border-radius: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15), 0 0 0 8px #1a1a1a;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+      padding: 48px 20px 24px;
+      color: #fff;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .header-greeting {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-bottom: 20px;
+    }
+
+    .progress-wrap {
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+      opacity: 0.95;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #fff;
+      border-radius: 4px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Main content */
+    .main {
+      flex: 1;
+      padding: 24px 20px 90px;
+      overflow-y: auto;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .amount-display {
+      text-align: center;
+      padding: 20px 0 16px;
+    }
+
+    .amount-number {
+      font-size: 64px;
+      font-weight: 700;
+      color: #1976D2;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .amount-unit {
+      font-size: 16px;
+      color: #90a4ae;
+      margin-top: 4px;
+    }
+
+    .amount-goal {
+      font-size: 13px;
+      color: #b0bec5;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      display: block;
+      width: 100%;
+      max-width: 280px;
+      margin: 0 auto 24px;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #42A5F5 0%, #1E88E5 100%);
+      color: #fff;
+      border: none;
+      border-radius: 28px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(33, 150, 243, 0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+    }
+
+    .quick-add {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    .quick-btn {
+      padding: 12px 4px;
+      background: #fff;
+      border: 1px solid #e3f2fd;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1976D2;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .quick-btn:active {
+      background: #e3f2fd;
+      border-color: #90caf9;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #37474f;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 14px;
+      background: #2196F3;
+      border-radius: 2px;
+    }
+
+    .record-list {
+      list-style: none;
+    }
+
+    .record-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff;
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .record-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .record-icon {
+      width: 36px;
+      height: 36px;
+      background: #e3f2fd;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .record-amount {
+      font-size: 15px;
+      font-weight: 600;
+      color: #263238;
+    }
+
+    .record-time {
+      font-size: 12px;
+      color: #90a4ae;
+      margin-top: 2px;
+    }
+
+    .btn-delete {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: #ffebee;
+      color: #e53935;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .btn-delete:active {
+      background: #ffcdd2;
+    }
+
+    .empty-tip {
+      text-align: center;
+      padding: 32px 16px;
+      color: #b0bec5;
+      font-size: 14px;
+    }
+
+    /* Placeholder panels */
+    .placeholder-panel {
+      text-align: center;
+      padding: 80px 24px;
+      color: #90a4ae;
+    }
+
+    .placeholder-panel .icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .placeholder-panel h2 {
+      font-size: 18px;
+      color: #546e7a;
+      margin-bottom: 8px;
+    }
+
+    .placeholder-panel p {
+      font-size: 14px;
+    }
+
+    /* Tab bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 72px;
+      background: #fff;
+      border-top: 1px solid #eceff1;
+      display: flex;
+      padding-bottom: 12px;
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #90a4ae;
+      font-size: 11px;
+      transition: color 0.2s;
+    }
+
+    .tab-item.active {
+      color: #1976D2;
+    }
+
+    .tab-icon {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 24px;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <div class="phone" id="app">
+    <header class="header">
+      <h1 class="header-title">今日喝水记录</h1>
+      <p class="header-greeting" id="greeting">早上好，记得多喝水哦 💧</p>
+      <div class="progress-wrap">
+        <div class="progress-labels">
+          <span>已喝 <strong id="progressDrunk">0</strong> ml</span>
+          <span>目标 <strong id="progressGoal">2000</strong> ml</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- 主页 -->
+      <section class="panel active" id="panel-home">
+        <div class="amount-display">
+          <div class="amount-number" id="totalAmount">0</div>
+          <div class="amount-unit">毫升 (ml)</div>
+          <div class="amount-goal">今日目标 <span id="goalDisplay">2000</span> ml</div>
+        </div>
+
+        <button class="btn-primary" id="btnCup" type="button">+ 喝了一杯</button>
+
+        <div class="quick-add">
+          <button class="quick-btn" type="button" data-ml="100">100ml</button>
+          <button class="quick-btn" type="button" data-ml="200">200ml</button>
+          <button class="quick-btn" type="button" data-ml="500">500ml</button>
+          <button class="quick-btn" type="button" data-ml="350">350ml</button>
+        </div>
+
+        <h2 class="section-title">今日记录</h2>
+        <ul class="record-list" id="recordList"></ul>
+        <p class="empty-tip" id="emptyTip">还没有喝水记录，快添加一杯吧～</p>
+      </section>
+
+      <!-- 统计 -->
+      <section class="panel" id="panel-stats">
+        <div class="placeholder-panel">
+          <div class="icon">📊</div>
+          <h2>喝水统计</h2>
+          <p>查看周/月饮水趋势（原型占位）</p>
+          <div style="margin-top:32px;padding:20px;background:#fff;border-radius:16px;text-align:left;">
+            <p style="font-size:14px;color:#546e7a;margin-bottom:8px;">今日已喝</p>
+            <p style="font-size:32px;font-weight:700;color:#1976D2;" id="statsToday">0 ml</p>
+            <p style="font-size:13px;color:#90a4ae;margin-top:12px;">完成度 <span id="statsPercent">0</span>%</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 提醒 -->
+      <section class="panel" id="panel-remind">
+        <div class="placeholder-panel">
+          <div class="icon">⏰</div>
+          <h2>喝水提醒</h2>
+          <p>设置定时提醒，养成好习惯（原型占位）</p>
+        </div>
+      </section>
+
+      <!-- 我的 -->
+      <section class="panel" id="panel-profile">
+        <div class="placeholder-panel">
+          <div class="icon">👤</div>
+          <h2>我的</h2>
+          <p>个人设置与每日目标（原型占位）</p>
+          <div style="margin-top:32px;padding:20px;background:#fff;border-radius:16px;text-align:left;">
+            <label style="font-size:14px;color:#546e7a;display:block;margin-bottom:8px;">每日目标 (ml)</label>
+            <input type="number" id="goalInput" value="2000" min="500" max="5000" step="100"
+              style="width:100%;padding:12px;border:1px solid #e0e0e0;border-radius:8px;font-size:16px;">
+            <button type="button" id="btnSaveGoal"
+              style="margin-top:12px;width:100%;padding:12px;background:#1976D2;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;">
+              保存目标
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tab-bar">
+      <button class="tab-item active" type="button" data-tab="home">
+        <span class="tab-icon">🏠</span>
+        <span>主页</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="stats">
+        <span class="tab-icon">📊</span>
+        <span>统计</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="remind">
+        <span class="tab-icon">⏰</span>
+        <span>提醒</span>
+      </button>
+      <button class="tab-item" type="button" data-tab="profile">
+        <span class="tab-icon">👤</span>
+        <span>我的</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      var CUP_ML = 250;
+      var goal = 2000;
+      var records = [];
+      var recordId = 0;
+
+      var els = {
+        greeting: document.getElementById("greeting"),
+        progressDrunk: document.getElementById("progressDrunk"),
+        progressGoal: document.getElementById("progressGoal"),
+        progressFill: document.getElementById("progressFill"),
+        totalAmount: document.getElementById("totalAmount"),
+        goalDisplay: document.getElementById("goalDisplay"),
+        recordList: document.getElementById("recordList"),
+        emptyTip: document.getElementById("emptyTip"),
+        btnCup: document.getElementById("btnCup"),
+        toast: document.getElementById("toast"),
+        statsToday: document.getElementById("statsToday"),
+        statsPercent: document.getElementById("statsPercent"),
+        goalInput: document.getElementById("goalInput"),
+        btnSaveGoal: document.getElementById("btnSaveGoal")
+      };
+
+      function getGreeting() {
+        var h = new Date().getHours();
+        if (h < 6) return "夜深了，适量饮水别过量哦 🌙";
+        if (h < 12) return "早上好，记得多喝水哦 💧";
+        if (h < 14) return "中午好，饭后喝一杯水吧 ☀️";
+        if (h < 18) return "下午好，保持水分很重要 🍃";
+        if (h < 22) return "晚上好，今日喝水进度加油 💪";
+        return "夜深了，适量饮水别过量哦 🌙";
+      }
+
+      function getTotal() {
+        return records.reduce(function (sum, r) { return sum + r.ml; }, 0);
+      }
+
+      function formatTime(date) {
+        var h = date.getHours();
+        var m = date.getMinutes();
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+      }
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(els.toast._timer);
+        els.toast._timer = setTimeout(function () {
+          els.toast.classList.remove("show");
+        }, 1200);
+      }
+
+      function updateUI() {
+        var total = getTotal();
+        var percent = Math.min(100, Math.round((total / goal) * 100));
+
+        els.greeting.textContent = getGreeting();
+        els.progressDrunk.textContent = total;
+        els.progressGoal.textContent = goal;
+        els.progressFill.style.width = percent + "%";
+        els.totalAmount.textContent = total;
+        els.goalDisplay.textContent = goal;
+        els.statsToday.textContent = total + " ml";
+        els.statsPercent.textContent = percent;
+
+        els.emptyTip.style.display = records.length === 0 ? "block" : "none";
+        renderRecords();
+      }
+
+      function renderRecords() {
+        els.recordList.innerHTML = "";
+        var sorted = records.slice().sort(function (a, b) {
+          return b.time - a.time;
+        });
+
+        sorted.forEach(function (record) {
+          var li = document.createElement("li");
+          li.className = "record-item";
+          li.innerHTML =
+            '<div class="record-info">' +
+              '<div class="record-icon">💧</div>' +
+              '<div>' +
+                '<div class="record-amount">+' + record.ml + ' ml</div>' +
+                '<div class="record-time">' + formatTime(record.time) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button class="btn-delete" type="button" data-id="' + record.id + '" aria-label="删除">×</button>';
+
+          li.querySelector(".btn-delete").addEventListener("click", function () {
+            deleteRecord(record.id);
+          });
+
+          els.recordList.appendChild(li);
+        });
+      }
+
+      function addWater(ml) {
+        records.push({
+          id: ++recordId,
+          ml: ml,
+          time: new Date()
+        });
+        updateUI();
+        showToast("已记录 +" + ml + " ml");
+      }
+
+      function deleteRecord(id) {
+        records = records.filter(function (r) { return r.id !== id; });
+        updateUI();
+        showToast("已删除该记录");
+      }
+
+      els.btnCup.addEventListener("click", function () {
+        addWater(CUP_ML);
+      });
+
+      document.querySelectorAll(".quick-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          addWater(parseInt(btn.getAttribute("data-ml"), 10));
+        });
+      });
+
+      document.querySelectorAll(".tab-item").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var name = tab.getAttribute("data-tab");
+          document.querySelectorAll(".tab-item").forEach(function (t) {
+            t.classList.remove("active");
+          });
+          tab.classList.add("active");
+
+          document.querySelectorAll(".panel").forEach(function (p) {
+            p.classList.remove("active");
+          });
+          document.getElementById("panel-" + name).classList.add("active");
+        });
+      });
+
+      els.btnSaveGoal.addEventListener("click", function () {
+        var val = parseInt(els.goalInput.value, 10);
+        if (isNaN(val) || val < 500 || val > 5000) {
+          showToast("请输入 500–5000 之间的目标");
+          return;
+        }
+        goal = val;
+        els.progressGoal.textContent = goal;
+        updateUI();
+        showToast("目标已更新为 " + goal + " ml");
+      });
+
+      els.greeting.textContent = getGreeting();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
